@@ -36,6 +36,9 @@ export function generateTowerMap(rng) {
     ...room, floor: i + 1, index: j, visited: false,
     label: { battle: "Fog Battle", elite: "Elite: Drowned Knight", rest: "Rest: Lamp Room",
              treasure: "Treasure: Relic Vault", boss: "Boss: Heart of the Fog Bell" }[room.type],
+    hint: { battle: "win a card for your deck", elite: "95 HP, hits 12 — win a card + a relic",
+            rest: "heal 22 or upgrade a card", treasure: "choose 1 of 3 relics",
+            boss: "115 HP — silence the bell" }[room.type],
   })));
 }
 
