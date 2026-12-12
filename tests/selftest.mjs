@@ -91,6 +91,7 @@ function simulateRun(seed) {
     hp = state.player.hp; totalTurns += state.stats.turns; totalBlock += state.stats.blockGained; battles++;
     assert.ok(state.oil >= 0);
     if (state.phase !== "won") return { won: false, floor: room.floor, totalTurns, totalBlock, battles };
+    if (room.type === "elite") { const r = rollRelicChoices(rng, relics)[0]; if (r) relics.push(r); }
     if (room.type !== "boss") {
       const picks = rollRewardChoices(rng);
       const chosen = picks.sort((x, y) =>

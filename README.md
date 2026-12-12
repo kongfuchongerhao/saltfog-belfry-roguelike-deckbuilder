@@ -9,8 +9,9 @@ make.fun roguelike deckbuilder competition.
 Open `game/index.html`. Pick a room on the tower map, then fight: play cards
 from your hand (mouse, or keys 1–9), watch the enemy intent, Block before big
 hits, and End Turn (Space) when your Oil is spent. Victory offers 1 of 3 new
-cards for your deck; rest rooms heal or upgrade a card; the vault grants a
-relic. Reach floor 7 and silence the Heart of the Fog Bell. `?seed=N` replays
+cards for your deck; beating the floor-3 elite also grants a relic choice
+(the risk/reward fork against resting); rest rooms heal or upgrade a card;
+the vault grants a relic. Reach floor 7 and silence the Heart of the Fog Bell. `?seed=N` replays
 a deterministic run.
 
 ## Systems
@@ -45,7 +46,7 @@ a deterministic run.
 ## Self-tests (measured)
 
 `node tests/selftest.mjs` — ALL PASS, including: 200 simulated full runs,
-win rate **46.5%**, average battle 6.58 turns, average Block 5.60/turn;
+win rate **49.0%**, average battle 6.55 turns, average Block 5.50/turn;
 energy never negative; card conservation across draw/hand/discard; reward
 guarantee (≥1 Block/draw in every 1-of-3); same seed, same shuffle.
 

@@ -11,7 +11,7 @@ const rng = mulberry32(seed);
 const run = {
   deck: starterDeck(), hp: 72, maxHp: 72, relics: [], floor: 0,
   map: generateTowerMap(rng), kills: 0, screen: "map", battle: null,
-  reward: null, relicChoices: null, message: "Choose a room. The bell-top waits at floor 7.",
+  reward: null, relicChoices: null, pendingRelic: false, message: "Choose a room. The bell-top waits at floor 7.",
 };
 const app = document.getElementById("app");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -120,7 +120,7 @@ function render() {
   else if (run.screen === "map") app.innerHTML = mapHtml();
   else if (run.screen === "reward") {
     app.innerHTML = choiceHtml("Victory — choose 1 of 3 cards for your deck",
-      `Deck grows from ${run.deck.length} cards. Block and draw cards keep you alive; the reward always offers at least one.`,
+      `Deck grows from ${run.deck.length} cards. Block and draw cards keep you alive; the reward always offers at least one.${run.pendingRelic ? " Elite spoils: a relic choice follows." : ""}`,
       run.reward.map((id, i) => `<button class="card big ${CARD_DEFS[id].kind}" data-reward="${i}">
         <span class="cost num">${CARD_DEFS[id].cost}</span><strong>${esc(CARD_DEFS[id].name)}</strong>
         <small>${esc(CARD_DEFS[id].kind)} · ${esc(CARD_DEFS[id].rarity)}</small><p>${esc(CARD_DEFS[id].text)}</p></button>`).join("")
@@ -165,7 +165,11 @@ function afterBattle() {
   else {
     run.kills += 1;
     if (run.floor >= 7) run.screen = "end";
-    else { run.reward = rollRewardChoices(rng); run.screen = "reward"; }
+    else {
+      // Elite risk must pay: card reward, then a relic choice (vs Rest heal/upgrade).
+      run.pendingRelic = !!b.enemy.elite;
+      run.reward = rollRewardChoices(rng); run.screen = "reward";
+    }
   }
   run.battle = null;
   render();
@@ -187,6 +191,11 @@ function bind() {
   if (mapBtn) mapBtn.onclick = () => { run.message = "You are mid-battle — finish this room first. The tower map returns after victory."; render(); };
   app.querySelectorAll("[data-reward]").forEach((el) => el.onclick = () => {
     if (el.dataset.reward !== "skip") run.deck.push(run.reward[Number(el.dataset.reward)]);
+    if (run.pendingRelic) {
+      run.pendingRelic = false;
+      run.relicChoices = rollRelicChoices(rng, run.relics);
+      run.screen = "relic"; render(); return;
+    }
     run.message = `Floor ${run.floor} cleared. Choose the next room.`;
     run.screen = "map"; render();
   });
