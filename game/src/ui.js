@@ -66,7 +66,7 @@ function cardHtml(entry, i, playable) {
 function miniMapHtml() {
   const rows = [...run.map].reverse().map((rooms) => {
     const f = rooms[0].floor;
-    const short = (t) => t.replace("Fog Battle","Battle").replace("Rest: Lamp Room","Rest").replace("Treasure: Relic Vault","Relic").replace(/Boss:.*/,"Boss").replace("Elite Battle","Elite");
+    const short = (t) => t.replace("Fog Battle","Battle").replace("Rest: Lamp Room","Rest").replace("Treasure: Relic Vault","Relic").replace(/Boss:.*/,"Boss").replace(/Elite:.*/,"Elite");
     const types = rooms.map((r) => short(r.label.split("·")[0].trim())).join(" / ");
     const cls = f === run.floor ? "here" : f < run.floor ? "done" : "";
     return `<div class="mini-floor ${cls}"><span class="num">F${f}</span> ${esc(types)}${f === run.floor ? " ← you" : ""}</div>`;
