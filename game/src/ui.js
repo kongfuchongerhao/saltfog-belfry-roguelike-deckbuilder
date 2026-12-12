@@ -211,4 +211,27 @@ document.addEventListener("keydown", (ev) => {
   }
 });
 
+// Screenshot presets (?shot=battle|map|reward|end): same real UI, jumped to a
+// deterministic mid-run state so a headless render captures deck/hand/Oil/
+// intent/map in one frame without scripting clicks.
+const shot = new URLSearchParams(location.search).get("shot");
+if (shot) {
+  run.deck = [...starterDeck(), "heavyToll", "risingTide", "saltShot", "brightLamp"];
+  run.relics = ["copperTongue", "saltPouch"];
+  run.hp = 54; run.kills = 3;
+  if (shot === "battle") {
+    run.floor = 4;
+    const enemy = makeEnemy("drownedKnight", 4);
+    run.battle = startBattle({ deck: run.deck, enemy, playerHp: run.hp, maxHp: run.maxHp, relics: run.relics, rng });
+    run.screen = "battle";
+  } else if (shot === "reward") {
+    run.floor = 3; run.reward = ["dawnBell", "saltArmor", "brightLamp"]; run.screen = "reward";
+  } else if (shot === "end") {
+    run.floor = 7; run.hp = 31; run.kills = 7; run.screen = "end";
+  } else {
+    run.floor = 3; run.screen = "map";
+    run.message = "Floor 3 cleared. Choose the next room — the bell-top waits at floor 7.";
+  }
+}
+
 render();

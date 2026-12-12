@@ -53,3 +53,5 @@ guarantee (≥1 Block/draw in every 1-of-3); same seed, same shuffle.
 
 `screenshots/` — real renders of the battle screen (deck, hand, Oil counter,
 enemy intent and room map in one frame), the tower map, and the end screen.
+Render them from `game/index.html?shot=battle|map|reward|end` (deterministic
+mid-run presets of the same UI).
