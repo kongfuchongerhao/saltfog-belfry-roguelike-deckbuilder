@@ -39,9 +39,10 @@ export function startBattle({ deck, enemy, playerHp, maxHp, relics = [], rng }) 
     addOilUsed: false, everlight: false, drawPenalty: 0, log: [],
     stats: { blockGained: 0, turns: 0 },
   };
-  if (relics.includes("saltPouch")) state.player.block += 5;
   if (relics.includes("anchorChain")) state.player.thorns += 2;
   beginPlayerTurn(state, relics.includes("oilFlask") ? 4 : 3);
+  // After beginPlayerTurn: it resets Block, so Salt Pouch must land after it.
+  if (relics.includes("saltPouch")) state.player.block += 5;
   return state;
 }
 

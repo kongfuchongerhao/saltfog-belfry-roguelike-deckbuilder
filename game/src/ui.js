@@ -49,7 +49,7 @@ function topBar() {
       <span>HP ${b ? b.player.hp : run.hp}/${run.maxHp}</span>
       <span>Deck ${b ? b.drawPile.length : run.deck.length}</span>
       <span>Discard ${b ? b.discardPile.length : 0}</span>
-      <span class="oil">Oil ${b ? b.oil : 3}/3</span>
+      <span class="oil">Oil ${b ? b.oil : 3}/${b ? Math.max(b.maxOil, b.oil) : 3}</span>
     </div>${relics ? `<div class="relics">${relics}</div>` : ""}
   </header>`;
 }

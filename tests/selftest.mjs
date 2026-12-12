@@ -31,6 +31,12 @@ oilState.hand = ["addOil", "addOil"]; oilState.oil = 3;
 playCard(oilState, 0); playCard(oilState, 0);
 assert.equal(oilState.oil, 4, "second Add Oil must not grant Oil");
 
+// Relics: Salt Pouch Block survives turn-1 reset; Oil Flask gives 4 Oil turn 1
+const relicState = startBattle({ deck: starterDeck(), enemy: makeEnemy("fogEel", 1),
+  playerHp: 72, maxHp: 72, relics: ["saltPouch", "oilFlask"], rng: mulberry32(11) });
+assert.equal(relicState.player.block, 5, "Salt Pouch must start battle with 5 Block");
+assert.equal(relicState.oil, 4, "Oil Flask must give 4 Oil on turn 1");
+
 // Reward guarantee: 1000 rolls, each has a defense/draw card, no duplicates
 const rngR = mulberry32(99);
 for (let i = 0; i < 1000; i++) {
