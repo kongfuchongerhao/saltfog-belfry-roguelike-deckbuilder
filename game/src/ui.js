@@ -66,7 +66,8 @@ function cardHtml(entry, i, playable) {
 function miniMapHtml() {
   const rows = [...run.map].reverse().map((rooms) => {
     const f = rooms[0].floor;
-    const types = rooms.map((r) => r.label.split("·")[0].trim()).join(" / ");
+    const short = (t) => t.replace("Fog Battle","Battle").replace("Rest: Lamp Room","Rest").replace("Treasure: Relic Vault","Relic").replace(/Boss:.*/,"Boss").replace("Elite Battle","Elite");
+    const types = rooms.map((r) => short(r.label.split("·")[0].trim())).join(" / ");
     const cls = f === run.floor ? "here" : f < run.floor ? "done" : "";
     return `<div class="mini-floor ${cls}"><span class="num">F${f}</span> ${esc(types)}${f === run.floor ? " ← you" : ""}</div>`;
   }).join("");
@@ -76,11 +77,11 @@ function miniMapHtml() {
 function battleHtml() {
   const b = run.battle, e = b.enemy, intent = currentIntent(e);
   const hpPct = Math.max(0, Math.round((e.hp / e.maxHp) * 100));
-  const phpPct = Math.max(0, Math.round((b.player.hp / b.maxHp) * 100));
+  const phpPct = Math.max(0, Math.round((b.player.hp / b.player.maxHp) * 100));
   return `${topBar()}<main class="battle">
     <section class="keeper">${keeperArt()}
       <div class="hpbar"><i style="width:${phpPct}%"></i></div>
-      <p class="num">Lamp Keeper · HP ${b.player.hp}/${b.maxHp} · Block ${b.player.block}${b.player.vuln ? ` · Vulnerable ${b.player.vuln}` : ""}</p>
+      <p class="num">Lamp Keeper · HP ${b.player.hp}/${b.player.maxHp} · Block ${b.player.block}${b.player.vuln ? ` · Vulnerable ${b.player.vuln}` : ""}</p>
       ${miniMapHtml()}</section>
     <section class="enemy">
       <div class="intent ${intent.kind === "charge" ? "charge" : ""}">Intent: ${esc(intent.label)}</div>
@@ -88,7 +89,7 @@ function battleHtml() {
       <h2>${esc(e.name)}${e.elite ? " · Elite" : e.boss ? " · Boss" : ""}</h2>
       <div class="hpbar enemy-hp"><i style="width:${hpPct}%"></i></div>
       <p class="num">HP ${Math.max(0, e.hp)}/${e.maxHp}${e.block ? ` · Block ${e.block}` : ""}${e.vuln ? ` · Vulnerable ${e.vuln}` : ""} · Turn ${b.turn}</p>
-      <p class="log">${esc(b.log.slice(-2).join(" ") || run.message)}</p>
+      <p class="log">${esc(b.log.slice(-2).join(" ") || "Read the intent, then play cards.")}</p>
     </section>
     <button id="endTurn" class="end">End Turn<br><small>Space</small></button>
   </main>
