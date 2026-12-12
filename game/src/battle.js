@@ -1,0 +1,184 @@
+// battle.js — pure battle state machine: draw, play cards, enemy intents.
+// One mulberry32 stream seeds the whole run, so ?seed= replays a run exactly.
+
+import { CARD_DEFS, BELL_CARDS, upgradedCard } from "./cards.js";
+import { currentIntent } from "./enemies.js";
+
+export function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function nextRandom() {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function shuffle(deck, rng) {
+  const out = [...deck];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+// A deck entry is a card id, or "id+" for an upgraded card.
+export function cardDef(entry) {
+  return entry.endsWith("+") ? upgradedCard(entry.slice(0, -1)) : CARD_DEFS[entry];
+}
+export function cardId(entry) { return entry.replace(/\+$/, ""); }
+
+export function startBattle({ deck, enemy, playerHp, maxHp, relics = [], rng }) {
+  const state = {
+    phase: "battle", rng, enemy, relics,
+    player: { hp: playerHp, maxHp, block: 0, vuln: 0, thorns: 0, counter: 0 },
+    drawPile: shuffle(deck, rng), hand: [], discardPile: [], exhaustPile: [],
+    oil: 0, maxOil: 3, turn: 0, echoBonus: 0, hush: 0, retainBlock: false,
+    addOilUsed: false, everlight: false, drawPenalty: 0, log: [],
+    stats: { blockGained: 0, turns: 0 },
+  };
+  if (relics.includes("saltPouch")) state.player.block += 5;
+  if (relics.includes("anchorChain")) state.player.thorns += 2;
+  beginPlayerTurn(state, relics.includes("oilFlask") ? 4 : 3);
+  return state;
+}
+
+export function drawCards(state, count) {
+  for (let i = 0; i < count; i++) {
+    if (state.hand.length >= 10) { state.log.push("Hand full: drawn card discarded."); }
+    if (state.drawPile.length === 0) {
+      if (state.discardPile.length === 0) return;
+      state.drawPile = shuffle(state.discardPile, state.rng);
+      state.discardPile = [];
+    }
+    const card = state.drawPile.pop();
+    if (state.hand.length < 10) state.hand.push(card); else state.discardPile.push(card);
+  }
+}
+
+export function beginPlayerTurn(state, oil = state.maxOil) {
+  state.turn += 1;
+  state.stats.turns += 1;
+  state.oil = oil;
+  state.echoBonus = 0;
+  state.hush = 0;
+  state.addOilUsed = false;
+  if (!state.retainBlock) state.player.block = 0;
+  else state.player.block = Math.floor(state.player.block / 2);
+  state.retainBlock = false;
+  const drawCount = Math.max(1, 5 + (state.everlight ? 1 : 0) - state.drawPenalty);
+  state.drawPenalty = 0;
+  drawCards(state, drawCount);
+}
+
+function dealDamageToEnemy(state, base, entry) {
+  const enemy = state.enemy;
+  let amount = base;
+  if (state.echoBonus && BELL_CARDS.includes(cardId(entry))) amount += state.echoBonus;
+  if (entry === "toll" || entry === "toll+") { /* copper tongue handled below */ }
+  if (state.relics.includes("copperTongue") && BELL_CARDS.includes(cardId(entry)) && !state.copperUsed) {
+    amount += 3; state.copperUsed = true;
+  }
+  if (enemy.vuln > 0) amount = Math.floor(amount * 1.5);
+  const blocked = Math.min(enemy.block, amount);
+  enemy.block -= blocked;
+  enemy.hp -= amount - blocked;
+  state.log.push(`${cardDef(entry).name} hits ${enemy.name} for ${amount - blocked}.`);
+  if (enemy.counter > 0 && enemy.hp > 0) hurtPlayer(state, enemy.counter, true);
+}
+
+function hurtPlayer(state, amount, piercing = false) {
+  const player = state.player;
+  let dmg = amount;
+  if (player.vuln > 0) dmg = Math.floor(dmg * 1.5);
+  if (!piercing) {
+    const blocked = Math.min(player.block, dmg);
+    player.block -= blocked;
+    dmg -= blocked;
+  }
+  player.hp -= dmg;
+  if (dmg > 0 && player.thorns > 0) state.enemy.hp -= player.thorns;
+  if (dmg > 0 && player.counter > 0) { state.enemy.hp -= player.counter; player.counter = 0; }
+  return dmg;
+}
+
+export function canPlay(state, handIndex) {
+  const entry = state.hand[handIndex];
+  if (!entry || state.phase !== "battle") return false;
+  return cardDef(entry).cost <= state.oil;
+}
+
+export function playCard(state, handIndex) {
+  if (!canPlay(state, handIndex)) return false;
+  const entry = state.hand.splice(handIndex, 1)[0];
+  const def = cardDef(entry);
+  state.oil -= def.cost;
+  if (state.oil < 0) state.oil = 0; // oil never goes negative
+  const enemy = state.enemy;
+  if (def.dmg) for (let h = 0; h < (def.hits || 1); h++) dealDamageToEnemy(state, def.dmg, entry);
+  if (def.block) { state.player.block += def.block; state.stats.blockGained += def.block; }
+  if (def.thorns) state.player.thorns += def.thorns;
+  if (def.vuln) enemy.vuln += def.vuln;
+  if (def.stun && !enemy.boss && !enemy.elite) enemy.stunned += def.stun;
+  if (def.heal) state.player.hp = Math.min(state.player.maxHp, state.player.hp + def.heal);
+  if (def.draw) drawCards(state, def.draw);
+  switch (def.special) {
+    case "echo": state.echoBonus += 2; break;
+    case "hush": state.hush += 4; break;
+    case "ebb": state.retainBlock = true; state.player.counter += 4; break;
+    case "deepDive": {
+      const worst = state.hand.findIndex((c) => cardDef(c).cost > state.oil);
+      const idx = worst >= 0 ? worst : 0;
+      if (state.hand.length) state.discardPile.push(state.hand.splice(idx, 1)[0]);
+      drawCards(state, 2);
+      break;
+    }
+    case "addOil":
+      if (!state.addOilUsed) { state.oil += 1; state.addOilUsed = true; }
+      break;
+    case "everlight": state.everlight = true; break;
+    case "guideLamp": drawCards(state, 1); break;
+  }
+  state.discardPile.push(entry);
+  if (enemy.hp <= 0) state.phase = "won";
+  return true;
+}
+
+export function endTurn(state) {
+  if (state.phase !== "battle") return state.phase;
+  state.discardPile.push(...state.hand);
+  state.hand = [];
+  const enemy = state.enemy;
+  enemy.block = 0;
+  enemy.counter = 0;
+  const intent = currentIntent(enemy);
+  if (enemy.stunned > 0) {
+    enemy.stunned -= 1;
+    state.log.push(`${enemy.name} is stunned.`);
+  } else {
+    const amount = Math.max(0, (intent.amount || 0) - (intent.kind.includes("attack") || intent.kind === "multiAttack" ? state.hush : 0));
+    switch (intent.kind) {
+      case "attack": hurtPlayer(state, amount); break;
+      case "multiAttack": for (let h = 0; h < intent.hits; h++) hurtPlayer(state, amount); break;
+      case "attackArmor": hurtPlayer(state, amount); enemy.block += intent.armor; break;
+      case "summonFog": state.drawPenalty += 1; break;
+      case "vulnerable": state.player.vuln += intent.amount; break;
+      case "blockCounter": enemy.block += intent.amount; enemy.counter += intent.counter; break;
+      case "charge": break;
+    }
+    state.log.push(`${enemy.name}: ${intent.label}.`);
+  }
+  enemy.intentIndex += 1;
+  if (enemy.vuln > 0) enemy.vuln -= 1;
+  if (state.player.vuln > 0) state.player.vuln -= 1;
+  if (enemy.hp <= 0) { state.phase = "won"; return state.phase; }
+  if (state.player.hp <= 0) { state.phase = "lost"; return state.phase; }
+  beginPlayerTurn(state);
+  return state.phase;
+}
+
+export function deckTotal(state) {
+  return state.drawPile.length + state.hand.length + state.discardPile.length + state.exhaustPile.length;
+}
