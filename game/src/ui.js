@@ -61,6 +61,18 @@ function cardHtml(entry, i, playable) {
     <strong>${esc(d.name)}</strong><small>${esc(d.kind)} · ${esc(d.rarity)}</small><p>${esc(d.text)}</p></button>`;
 }
 
+// Mini tower map on the battle screen: the cover shot must show deck, hand,
+// Oil, enemy intent AND the room map in one frame.
+function miniMapHtml() {
+  const rows = [...run.map].reverse().map((rooms) => {
+    const f = rooms[0].floor;
+    const types = rooms.map((r) => r.label.split("·")[0].trim()).join(" / ");
+    const cls = f === run.floor ? "here" : f < run.floor ? "done" : "";
+    return `<div class="mini-floor ${cls}"><span class="num">F${f}</span> ${esc(types)}${f === run.floor ? " ← you" : ""}</div>`;
+  }).join("");
+  return `<div class="mini-map" aria-label="map of rooms"><div class="mini-title">Map of rooms</div>${rows}</div>`;
+}
+
 function battleHtml() {
   const b = run.battle, e = b.enemy, intent = currentIntent(e);
   const hpPct = Math.max(0, Math.round((e.hp / e.maxHp) * 100));
@@ -69,7 +81,7 @@ function battleHtml() {
     <section class="keeper">${keeperArt()}
       <div class="hpbar"><i style="width:${phpPct}%"></i></div>
       <p class="num">Lamp Keeper · HP ${b.player.hp}/${b.maxHp} · Block ${b.player.block}${b.player.vuln ? ` · Vulnerable ${b.player.vuln}` : ""}</p>
-      <button id="mapBtn" class="ghost">Map of rooms</button></section>
+      ${miniMapHtml()}</section>
     <section class="enemy">
       <div class="intent ${intent.kind === "charge" ? "charge" : ""}">Intent: ${esc(intent.label)}</div>
       ${enemyArt(e.id)}
