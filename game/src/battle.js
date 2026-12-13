@@ -121,7 +121,12 @@ export function playCard(state, handIndex) {
   state.oil -= def.cost;
   if (state.oil < 0) state.oil = 0; // oil never goes negative
   const enemy = state.enemy;
-  if (def.dmg) for (let h = 0; h < (def.hits || 1); h++) dealDamageToEnemy(state, def.dmg, entry);
+  // Stop mid-card if either side dies: enemy Counter can kill the player
+  // on hit 1 of Double Toll, and hit 2 must not land from beyond the grave.
+  if (def.dmg) for (let h = 0; h < (def.hits || 1); h++) {
+    if (enemy.hp <= 0 || state.player.hp <= 0) break;
+    dealDamageToEnemy(state, def.dmg, entry);
+  }
   if (def.block) { state.player.block += def.block; state.stats.blockGained += def.block; }
   if (def.thorns) state.player.thorns += def.thorns;
   if (def.vuln) enemy.vuln += def.vuln;
@@ -167,6 +172,10 @@ export function playCard(state, handIndex) {
   }
   state.discardPile.push(entry);
   if (enemy.hp <= 0) state.phase = "won";
+  // Enemy Counter (piercing) can kill the player during their own card:
+  // without this the battle stayed open at HP<=0 and Lighthouse could
+  // heal a dead keeper back into the run.
+  else if (state.player.hp <= 0) state.phase = "lost";
   return true;
 }
 
@@ -191,7 +200,10 @@ export function endTurn(state) {
     const nextHit = (base) => { const cut = Math.min(base, hushLeft); hushLeft -= cut; return base - cut; };
     switch (intent.kind) {
       case "attack": hurtPlayer(state, nextHit(intent.amount || 0)); break;
-      case "multiAttack": for (let h = 0; h < intent.hits; h++) hurtPlayer(state, nextHit(intent.amount || 0)); break;
+      case "multiAttack": for (let h = 0; h < intent.hits; h++) {
+        if (enemy.hp <= 0 || state.player.hp <= 0) break; // thorns may end it mid-volley
+        hurtPlayer(state, nextHit(intent.amount || 0));
+      } break;
       case "attackArmor": hurtPlayer(state, nextHit(intent.amount || 0)); enemy.block += intent.armor; break;
       case "summonFog": state.drawPenalty += 1; break;
       case "vulnerable": state.player.vuln += intent.amount; break;
