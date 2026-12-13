@@ -119,7 +119,10 @@ function mapHtml() {
     const f = rooms[0].floor;
     return `<div class="floor ${f === next ? "next" : ""} ${f <= run.floor ? "done" : ""}">
       <span class="floor-num num">F${f}</span>${rooms.map((r) =>
-        `<button class="room ${r.type}" data-room="${r.index}" ${f === next ? "" : "disabled"}>${esc(r.label)}<small>${esc(r.hint ?? "")}</small></button>`).join("")}</div>`;
+        // Rest hint is baked into the map at generation time (heal 22), but
+        // Night Lamp raises it to 33 — show the real number the rest screen
+        // will offer, or the fork choice is made on false info.
+        `<button class="room ${r.type}" data-room="${r.index}" ${f === next ? "" : "disabled"}>${esc(r.label)}<small>${esc(r.type === "rest" ? `heal ${restHealAmount(run.relics)} or upgrade a card` : r.hint ?? "")}</small></button>`).join("")}</div>`;
   }).join("");
   return `${topBar()}<main class="panel"><h1>The Flooded Belfry</h1>
     <p>${esc(run.message)}</p><p class="num">Deck ${run.deck.length} cards · HP ${run.hp}/${run.maxHp} · Relics ${run.relics.length} · Seed ${seed}</p>
