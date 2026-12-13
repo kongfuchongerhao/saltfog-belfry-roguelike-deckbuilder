@@ -127,8 +127,8 @@ export function playCard(state, handIndex) {
   if (def.draw) drawCards(state, def.draw);
   switch (def.special) {
     case "echo": state.echoBonus += 2; break;
-    case "hush": state.hush += 4; break;
-    case "ebb": state.retainBlock = true; state.player.counter += 4; break;
+    case "hush": state.hush += def.upgraded ? 6 : 4; break; // matches upgraded card text (-6)
+    case "ebb": state.retainBlock = true; state.player.counter += def.upgraded ? 6 : 4; break; // matches upgraded text
     case "deepDive": {
       const worst = state.hand.findIndex((c) => cardDef(c).cost > state.oil);
       const idx = worst >= 0 ? worst : 0;
