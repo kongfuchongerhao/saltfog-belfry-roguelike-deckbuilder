@@ -46,7 +46,7 @@ a deterministic run.
 ## Self-tests (measured)
 
 `node tests/selftest.mjs` — ALL PASS, including: 200 simulated full runs,
-win rate **50.0%**, average battle 6.53 turns, average Block 5.47/turn;
+win rate **51.0%**, average battle 6.51 turns, average Block 5.50/turn;
 energy never negative; card conservation across draw/hand/discard; reward
 guarantee (≥1 Block/draw in every 1-of-3); same seed, same shuffle.
 

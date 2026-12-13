@@ -36,6 +36,9 @@ const relicState = startBattle({ deck: starterDeck(), enemy: makeEnemy("fogEel",
   playerHp: 72, maxHp: 72, relics: ["saltPouch", "oilFlask"], rng: mulberry32(11) });
 assert.equal(relicState.player.block, 5, "Salt Pouch must start battle with 5 Block");
 assert.equal(relicState.oil, 4, "Oil Flask must give 4 Oil on turn 1");
+const chartState = startBattle({ deck: starterDeck(), enemy: makeEnemy("fogEel", 1),
+  playerHp: 72, maxHp: 72, relics: ["fogChart"], rng: mulberry32(11) });
+assert.equal(chartState.hand.length, 6, "Fog Chart must draw 1 extra card on turn 1");
 
 // Upgraded specials match their scaled card text (Hush -6, Ebb counter 6)
 const upState = startBattle({ deck: starterDeck(), enemy: makeEnemy("fogEel", 1),

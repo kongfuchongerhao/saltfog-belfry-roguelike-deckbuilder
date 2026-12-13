@@ -4,7 +4,7 @@ export const RELICS = {
   copperTongue: { name: "Copper Tongue", text: "First Bell card each battle +3 damage." },
   saltPouch:    { name: "Salt Pouch",    text: "Start each battle with 5 Block." },
   oilFlask:     { name: "Oil Flask",     text: "First turn of each battle: 4 Oil." },
-  fogChart:     { name: "Fog Chart",     text: "See one extra floor of the map." },
+  fogChart:     { name: "Fog Chart",     text: "Charted route: draw 1 extra card on the first turn of each battle." },
   anchorChain:  { name: "Anchor Chain",  text: "Thorns +2." },
   nightLamp:    { name: "Night Lamp",    text: "Rest heals +50%." },
 };

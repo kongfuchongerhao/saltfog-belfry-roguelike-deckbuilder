@@ -43,6 +43,9 @@ export function startBattle({ deck, enemy, playerHp, maxHp, relics = [], rng }) 
   beginPlayerTurn(state, relics.includes("oilFlask") ? 4 : 3);
   // After beginPlayerTurn: it resets Block, so Salt Pouch must land after it.
   if (relics.includes("saltPouch")) state.player.block += 5;
+  // Fog Chart: the map is always fully visible, so its edge is a charted
+  // opening hand — one extra card on turn 1 only.
+  if (relics.includes("fogChart")) drawCards(state, 1);
   return state;
 }
 
