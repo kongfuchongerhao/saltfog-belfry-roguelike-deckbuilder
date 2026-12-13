@@ -47,7 +47,7 @@ function topBar() {
     <div class="stats num">
       <span>Floor ${Math.max(1, run.floor)}/7</span>
       <span>HP ${b ? b.player.hp : run.hp}/${run.maxHp}</span>
-      <span>Deck ${b ? b.drawPile.length : run.deck.length}</span>
+      <span>Deck ${b ? b.drawPile.length + b.hand.length + b.discardPile.length : run.deck.length} (draw pile ${b ? b.drawPile.length : run.deck.length})</span>
       <span>Discard ${b ? b.discardPile.length : 0}</span>
       <span class="oil">Oil ${b ? b.oil : 3}/${b ? Math.max(b.maxOil, b.oil) : 3}</span>
     </div>${relics ? `<div class="relics">${relics}</div>` : ""}
@@ -76,15 +76,29 @@ function miniMapHtml() {
 
 function battleHtml() {
   const b = run.battle, e = b.enemy, intent = currentIntent(e);
+  // Hush Bell lowers this turn's intent damage — the intent banner must show
+  // the hushed number, not the printed one, or the card looks like a no-op.
+  const hushed = b.hush > 0 && (intent.kind.includes("attack") || intent.kind === "multiAttack");
+  const intentLabel = hushed
+    ? `${intent.label} → ${Math.max(0, intent.amount - b.hush)}${intent.hits ? `x${intent.hits}` : ""} (Hush -${b.hush})`
+    : intent.label;
+  const statuses = [
+    b.echoBonus ? `Echo +${b.echoBonus} Bell damage` : "",
+    b.everlight ? `Everlight draw +${b.everlight}/turn` : "",
+    b.player.thorns ? `Thorns ${b.player.thorns}` : "",
+    b.player.counter ? `Counter ${b.player.counter}` : "",
+    b.retainBlock ? "Ebb: keep half Block" : "",
+  ].filter(Boolean).join(" · ");
   const hpPct = Math.max(0, Math.round((e.hp / e.maxHp) * 100));
   const phpPct = Math.max(0, Math.round((b.player.hp / b.player.maxHp) * 100));
   return `${topBar()}<main class="battle">
     <section class="keeper">${keeperArt()}
       <div class="hpbar"><i style="width:${phpPct}%"></i></div>
       <p class="num">Lamp Keeper · HP ${b.player.hp}/${b.player.maxHp} · Block ${b.player.block}${b.player.vuln ? ` · Vulnerable ${b.player.vuln}` : ""}</p>
+      ${statuses ? `<p class="num">${esc(statuses)}</p>` : ""}
       ${miniMapHtml()}</section>
     <section class="enemy">
-      <div class="intent ${intent.kind === "charge" ? "charge" : ""}">Intent: ${esc(intent.label)}</div>
+      <div class="intent ${intent.kind === "charge" ? "charge" : ""}">Intent: ${esc(intentLabel)}</div>
       ${enemyArt(e.id)}
       <h2>${esc(e.name)}${e.elite ? " · Elite" : e.boss ? " · Boss" : ""}</h2>
       <div class="hpbar enemy-hp"><i style="width:${hpPct}%"></i></div>
