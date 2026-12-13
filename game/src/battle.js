@@ -36,7 +36,7 @@ export function startBattle({ deck, enemy, playerHp, maxHp, relics = [], rng }) 
     player: { hp: playerHp, maxHp, block: 0, vuln: 0, thorns: 0, counter: 0 },
     drawPile: shuffle(deck, rng), hand: [], discardPile: [], exhaustPile: [],
     oil: 0, maxOil: 3, turn: 0, echoBonus: 0, hush: 0, retainBlock: false,
-    addOilUsed: false, everlight: false, drawPenalty: 0, log: [],
+    addOilUsed: false, everlight: 0, drawPenalty: 0, log: [],
     stats: { blockGained: 0, turns: 0 },
   };
   if (relics.includes("anchorChain")) state.player.thorns += 2;
@@ -69,7 +69,7 @@ export function beginPlayerTurn(state, oil = state.maxOil) {
   if (!state.retainBlock) state.player.block = 0;
   else state.player.block = Math.floor(state.player.block / 2);
   state.retainBlock = false;
-  const drawCount = Math.max(1, 5 + (state.everlight ? 1 : 0) - state.drawPenalty);
+  const drawCount = Math.max(1, 5 + state.everlight - state.drawPenalty);
   state.drawPenalty = 0;
   drawCards(state, drawCount);
 }
@@ -126,21 +126,21 @@ export function playCard(state, handIndex) {
   if (def.heal) state.player.hp = Math.min(state.player.maxHp, state.player.hp + def.heal);
   if (def.draw) drawCards(state, def.draw);
   switch (def.special) {
-    case "echo": state.echoBonus += 2; break;
+    case "echo": state.echoBonus += def.upgraded ? 3 : 2; break;
     case "hush": state.hush += def.upgraded ? 6 : 4; break; // matches upgraded card text (-6)
     case "ebb": state.retainBlock = true; state.player.counter += def.upgraded ? 6 : 4; break; // matches upgraded text
     case "deepDive": {
       const worst = state.hand.findIndex((c) => cardDef(c).cost > state.oil);
       const idx = worst >= 0 ? worst : 0;
       if (state.hand.length) state.discardPile.push(state.hand.splice(idx, 1)[0]);
-      drawCards(state, 2);
+      drawCards(state, def.upgraded ? 3 : 2);
       break;
     }
     case "addOil":
-      if (!state.addOilUsed) { state.oil += 1; state.addOilUsed = true; }
+      if (def.upgraded || !state.addOilUsed) { state.oil += 1; state.addOilUsed = true; }
       break;
-    case "everlight": state.everlight = true; break;
-    case "guideLamp": drawCards(state, 1); break;
+    case "everlight": state.everlight += def.upgraded ? 2 : 1; break;
+    case "guideLamp": drawCards(state, def.upgraded ? 2 : 1); break;
   }
   state.discardPile.push(entry);
   if (enemy.hp <= 0) state.phase = "won";

@@ -57,6 +57,20 @@ export function rollRewardChoices(rng) {
   return ["risingTide", "heavyToll", "brightLamp"];
 }
 
+// Cards whose numbers are all < 4 (or in special logic) gain nothing from
+// the x1.4 scaling below, so their upgrade is spelled out explicitly —
+// otherwise a rest-site upgrade on them would be a no-op.
+const UPGRADE_OVERRIDES = {
+  wick:       { draw: 2, text: "Draw 2 cards." },
+  echo:       { text: "This turn, each Bell card you play deals +3 damage." },
+  deepDive:   { text: "Discard 1 card, draw 3 cards." },
+  addOil:     { text: "Gain 1 Oil. No once-per-turn limit." },
+  brightLamp: { draw: 3, text: "Draw 3 cards." },
+  everlight:  { text: "At the start of each turn, draw +2 cards." },
+  guideLamp:  { text: "Look at the top 3 cards of your deck, put 2 into your hand." },
+  doubleToll: { text: "Deal 4 damage twice." }, // dmg 3 x1.4 rounds to 4, text scaler skips <4
+};
+
 export function upgradedCard(id) {
   const base = CARD_DEFS[id];
   const up = { ...base, name: base.name + "+", upgraded: true };
@@ -65,5 +79,6 @@ export function upgradedCard(id) {
     const v = Number(n);
     return String(v >= 4 ? Math.round(v * 1.4) : v);
   });
+  if (UPGRADE_OVERRIDES[id]) Object.assign(up, UPGRADE_OVERRIDES[id]);
   return up;
 }

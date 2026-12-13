@@ -46,6 +46,25 @@ assert.equal(upState.hush, 6, "upgraded Hush Bell must reduce intent by 6");
 assert.equal(upState.player.counter, 6, "upgraded Ebb Counter must counter for 6");
 assert.equal(cardDef("hushBell+").text.includes("-6"), true);
 
+// No upgrade is a no-op: every card's upgraded text differs from base, and
+// the special/draw upgrades (all numbers < 4) actually change the effect.
+for (const id of Object.keys(CARD_DEFS)) {
+  assert.notEqual(cardDef(id + "+").text, CARD_DEFS[id].text, `${id}+ must differ from ${id}`);
+}
+assert.equal(cardDef("wick+").draw, 2); assert.equal(cardDef("brightLamp+").draw, 3);
+const noopState = startBattle({ deck: Array(20).fill("toll"),
+  enemy: makeEnemy("fogEel", 1), playerHp: 72, maxHp: 72, rng: mulberry32(9) });
+noopState.hand = ["echo+", "addOil", "addOil+", "everlight+", "guideLamp+", "deepDive+", "toll"];
+noopState.oil = 9; noopState.drawPile = Array(15).fill("toll"); noopState.discardPile = [];
+playCard(noopState, 0); assert.equal(noopState.echoBonus, 3, "Echo+ must grant +3");
+playCard(noopState, 0); playCard(noopState, 0);
+assert.equal(noopState.oil, 9 - 1 + 2, "Add Oil+ must work after a plain Add Oil");
+playCard(noopState, 0); assert.equal(noopState.everlight, 2, "Everlight+ must draw +2/turn");
+const beforeGuide = noopState.hand.length;
+playCard(noopState, 0); assert.equal(noopState.hand.length, beforeGuide + 1, "Guide Lamp+ takes 2");
+const beforeDive = noopState.hand.length;
+playCard(noopState, 0); assert.equal(noopState.hand.length, beforeDive + 1, "Deep Dive+ discards 1 draws 3");
+
 // Reward guarantee: 1000 rolls, each has a defense/draw card, no duplicates
 const rngR = mulberry32(99);
 for (let i = 0; i < 1000; i++) {
