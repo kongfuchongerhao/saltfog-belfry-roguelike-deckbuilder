@@ -78,6 +78,15 @@ playCard(guideState, 0);
 assert.ok(guideState.hand.includes("heavyToll"), "Guide Lamp must take the best of the top 3");
 assert.deepEqual(guideState.drawPile, ["toll", "wick", "tideGuard"], "Guide Lamp leaves the rest on top");
 
+// Hush vs attackArmor: Anchor Crab intent is Attack 5 + Armor 6; Hush -4
+// must cut it to 1 (kind "attackArmor" once slipped past includes("attack")).
+const hushState = startBattle({ deck: starterDeck(), enemy: makeEnemy("anchorCrab", 1),
+  playerHp: 72, maxHp: 72, rng: mulberry32(17) });
+hushState.hand = ["hushBell"]; hushState.oil = 3; hushState.player.block = 0;
+playCard(hushState, 0); endTurn(hushState);
+assert.equal(hushState.player.hp, 71, "Hush must reduce attackArmor damage 5 -> 1");
+assert.equal(hushState.enemy.block, 6, "attackArmor still grants its Armor");
+
 // Reward guarantee: 1000 rolls, each has a defense/draw card, no duplicates
 const rngR = mulberry32(99);
 for (let i = 0; i < 1000; i++) {
@@ -96,7 +105,7 @@ function greedyTurn(state) {
   let guard = 0;
   while (state.phase === "battle" && guard++ < 30) {
     const intent = currentIntent(state.enemy);
-    const incoming = intent.kind.includes("attack") || intent.kind === "multiAttack"
+    const incoming = ["attack", "multiAttack", "attackArmor"].includes(intent.kind)
       ? (intent.amount || 0) * (intent.hits || 1) : 0;
     let best = -1, bestScore = -1;
     state.hand.forEach((entry, i) => {

@@ -182,7 +182,10 @@ export function endTurn(state) {
     enemy.stunned -= 1;
     state.log.push(`${enemy.name} is stunned.`);
   } else {
-    const amount = Math.max(0, (intent.amount || 0) - (intent.kind.includes("attack") || intent.kind === "multiAttack" ? state.hush : 0));
+    // "attackArmor" has a capital A, so includes("attack") missed it and
+    // Hush did nothing against the Anchor Crab — list damaging kinds.
+    const damaging = ["attack", "multiAttack", "attackArmor"].includes(intent.kind);
+    const amount = Math.max(0, (intent.amount || 0) - (damaging ? state.hush : 0));
     switch (intent.kind) {
       case "attack": hurtPlayer(state, amount); break;
       case "multiAttack": for (let h = 0; h < intent.hits; h++) hurtPlayer(state, amount); break;
