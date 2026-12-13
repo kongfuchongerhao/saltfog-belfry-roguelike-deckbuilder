@@ -26,7 +26,7 @@ export const CARD_DEFS = {
   flare:       { name: "Flare",        cost: 1, rarity: "common",  kind: "attack",  dmg: 6, vuln: 1, text: "Deal 6 damage. Apply Vulnerable 1." },
   everlight:   { name: "Everlight",    cost: 2, rarity: "rare",    kind: "draw",    special: "everlight", text: "At the start of each turn, draw +1 card." },
   lighthouse:  { name: "Lighthouse",   cost: 3, rarity: "epic",    kind: "defense", heal: 8, vuln: 2, all: true, text: "Heal 8 HP. ALL enemies gain Vulnerable 2." },
-  guideLamp:   { name: "Guide Lamp",   cost: 0, rarity: "rare",    kind: "draw",    special: "guideLamp", text: "Look at the top 3 cards of your deck, put 1 into your hand." },
+  guideLamp:   { name: "Guide Lamp",   cost: 0, rarity: "rare",    kind: "draw",    special: "guideLamp", text: "Look at the top 3 cards of your deck, take the best 1 into your hand." },
 };
 
 export const BELL_CARDS = ["toll", "heavyToll", "doubleToll", "shockwave", "dawnBell", "hushBell"];
@@ -67,7 +67,7 @@ const UPGRADE_OVERRIDES = {
   addOil:     { text: "Gain 1 Oil. No once-per-turn limit." },
   brightLamp: { draw: 3, text: "Draw 3 cards." },
   everlight:  { text: "At the start of each turn, draw +2 cards." },
-  guideLamp:  { text: "Look at the top 3 cards of your deck, put 2 into your hand." },
+  guideLamp:  { text: "Look at the top 3 cards of your deck, take the best 2 into your hand." },
   doubleToll: { text: "Deal 4 damage twice." }, // dmg 3 x1.4 rounds to 4, text scaler skips <4
 };
 

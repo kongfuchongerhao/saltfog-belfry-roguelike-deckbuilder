@@ -68,6 +68,16 @@ playCard(noopState, 0); assert.equal(noopState.hand.length, beforeGuide + 1, "Gu
 const beforeDive = noopState.hand.length;
 playCard(noopState, 0); assert.equal(noopState.hand.length, beforeDive + 1, "Deep Dive+ discards 1 draws 3");
 
+// Guide Lamp really chooses: top 3 are wick/tideGuard/heavyToll (top = end),
+// it must take heavyToll and leave the other two on the pile.
+const guideState = startBattle({ deck: Array(20).fill("toll"),
+  enemy: makeEnemy("fogEel", 1), playerHp: 72, maxHp: 72, rng: mulberry32(13) });
+guideState.hand = ["guideLamp"]; guideState.oil = 3;
+guideState.drawPile = ["toll", "wick", "tideGuard", "heavyToll"]; guideState.discardPile = [];
+playCard(guideState, 0);
+assert.ok(guideState.hand.includes("heavyToll"), "Guide Lamp must take the best of the top 3");
+assert.deepEqual(guideState.drawPile, ["toll", "wick", "tideGuard"], "Guide Lamp leaves the rest on top");
+
 // Reward guarantee: 1000 rolls, each has a defense/draw card, no duplicates
 const rngR = mulberry32(99);
 for (let i = 0; i < 1000; i++) {

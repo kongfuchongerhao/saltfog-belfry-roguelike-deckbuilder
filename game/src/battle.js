@@ -143,7 +143,27 @@ export function playCard(state, handIndex) {
       if (def.upgraded || !state.addOilUsed) { state.oil += 1; state.addOilUsed = true; }
       break;
     case "everlight": state.everlight += def.upgraded ? 2 : 1; break;
-    case "guideLamp": drawCards(state, def.upgraded ? 2 : 1); break;
+    case "guideLamp": {
+      // Card text promises a choice: peek at the top 3, take the best
+      // (by the same rough value the sim uses), leave the rest on top.
+      const take = def.upgraded ? 2 : 1;
+      for (let t = 0; t < take; t++) {
+        if (!state.drawPile.length && state.discardPile.length) {
+          state.drawPile = shuffle(state.discardPile, state.rng); state.discardPile = [];
+        }
+        const peek = state.drawPile.slice(-3);
+        if (!peek.length || state.hand.length >= 10) break;
+        const value = (e) => { const d = cardDef(e);
+          return (d.dmg || 0) * (d.hits || 1) + (d.block || 0) + (d.draw || 0) * 4
+            + (d.vuln || 0) * 3 + (d.heal || 0) - d.cost; };
+        const best = peek.reduce((bi, e, i) => value(e) > value(peek[bi]) ? i : bi, 0);
+        const idx = state.drawPile.length - peek.length + best;
+        const [picked] = state.drawPile.splice(idx, 1);
+        state.hand.push(picked);
+        state.log.push(`Guide Lamp: took ${cardDef(picked).name} from the top ${peek.length}.`);
+      }
+      break;
+    }
   }
   state.discardPile.push(entry);
   if (enemy.hp <= 0) state.phase = "won";
