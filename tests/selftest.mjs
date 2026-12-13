@@ -87,6 +87,15 @@ playCard(hushState, 0); endTurn(hushState);
 assert.equal(hushState.player.hp, 71, "Hush must reduce attackArmor damage 5 -> 1");
 assert.equal(hushState.enemy.block, 6, "attackArmor still grants its Armor");
 
+// Hush vs multiAttack: Lantern Jelly 4x2, Hush -4 cuts total 8 -> 4 once,
+// not -4 per hit (which wrongly left 0x2).
+const hushMulti = startBattle({ deck: starterDeck(), enemy: makeEnemy("lanternJelly", 1),
+  playerHp: 72, maxHp: 72, rng: mulberry32(19) });
+hushMulti.enemy.intentIndex = 1; // Attack 4x2
+hushMulti.hand = ["hushBell"]; hushMulti.oil = 3; hushMulti.player.block = 0;
+playCard(hushMulti, 0); endTurn(hushMulti);
+assert.equal(hushMulti.player.hp, 68, "Hush must cut multiAttack total 8 -> 4, not per hit");
+
 // Reward guarantee: 1000 rolls, each has a defense/draw card, no duplicates
 const rngR = mulberry32(99);
 for (let i = 0; i < 1000; i++) {

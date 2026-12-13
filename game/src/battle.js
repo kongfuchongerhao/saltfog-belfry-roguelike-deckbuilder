@@ -185,11 +185,14 @@ export function endTurn(state) {
     // "attackArmor" has a capital A, so includes("attack") missed it and
     // Hush did nothing against the Anchor Crab — list damaging kinds.
     const damaging = ["attack", "multiAttack", "attackArmor"].includes(intent.kind);
-    const amount = Math.max(0, (intent.amount || 0) - (damaging ? state.hush : 0));
+    // Hush cuts the intent's TOTAL damage once ("intent damage -4"), not
+    // -4 per hit: vs Lantern Jelly 4x2 it must leave 4, not 0x2.
+    let hushLeft = damaging ? state.hush : 0;
+    const nextHit = (base) => { const cut = Math.min(base, hushLeft); hushLeft -= cut; return base - cut; };
     switch (intent.kind) {
-      case "attack": hurtPlayer(state, amount); break;
-      case "multiAttack": for (let h = 0; h < intent.hits; h++) hurtPlayer(state, amount); break;
-      case "attackArmor": hurtPlayer(state, amount); enemy.block += intent.armor; break;
+      case "attack": hurtPlayer(state, nextHit(intent.amount || 0)); break;
+      case "multiAttack": for (let h = 0; h < intent.hits; h++) hurtPlayer(state, nextHit(intent.amount || 0)); break;
+      case "attackArmor": hurtPlayer(state, nextHit(intent.amount || 0)); enemy.block += intent.armor; break;
       case "summonFog": state.drawPenalty += 1; break;
       case "vulnerable": state.player.vuln += intent.amount; break;
       case "blockCounter": enemy.block += intent.amount; enemy.counter += intent.counter; break;

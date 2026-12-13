@@ -79,8 +79,9 @@ function battleHtml() {
   // Hush Bell lowers this turn's intent damage — the intent banner must show
   // the hushed number, not the printed one, or the card looks like a no-op.
   const hushed = b.hush > 0 && ["attack", "multiAttack", "attackArmor"].includes(intent.kind);
+  // Hush cuts total intent damage once, so a multi-hit shows the hushed total.
   const intentLabel = hushed
-    ? `${intent.label} → ${Math.max(0, intent.amount - b.hush)}${intent.hits ? `x${intent.hits}` : ""} (Hush -${b.hush})`
+    ? `${intent.label} → ${Math.max(0, intent.amount * (intent.hits || 1) - b.hush)} total (Hush -${b.hush})`
     : intent.label;
   const statuses = [
     b.echoBonus ? `Echo +${b.echoBonus} Bell damage` : "",
