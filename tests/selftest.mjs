@@ -78,6 +78,16 @@ playCard(counterState, 0);
 assert.equal(counterState.phase, "lost", "Counter kill during playCard must lose the battle");
 assert.equal(playCard(counterState, 0), false, "no cards (not even heal) after death");
 
+// Counter kill also stops the killing card's own follow-up effects:
+// Dawn Bell must not draw 2 for a keeper who died on its hit.
+const dawnState = startBattle({ deck: Array(20).fill("toll"),
+  enemy: makeEnemy("drownedKnight", 3), playerHp: 3, maxHp: 72, rng: mulberry32(23) });
+dawnState.hand = ["dawnBell", "toll"]; dawnState.oil = 9;
+dawnState.enemy.counter = 4;
+playCard(dawnState, 0);
+assert.equal(dawnState.phase, "lost");
+assert.deepEqual(dawnState.hand, ["toll"], "Dawn Bell draw must not resolve after Counter kill");
+
 // Guide Lamp really chooses: top 3 are wick/tideGuard/heavyToll (top = end),
 // it must take heavyToll and leave the other two on the pile.
 const guideState = startBattle({ deck: Array(20).fill("toll"),

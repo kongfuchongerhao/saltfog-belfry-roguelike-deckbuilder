@@ -127,6 +127,13 @@ export function playCard(state, handIndex) {
     if (enemy.hp <= 0 || state.player.hp <= 0) break;
     dealDamageToEnemy(state, def.dmg, entry);
   }
+  // Enemy Counter killed the keeper on the hit: the rest of the card
+  // (Dawn Bell's draw, block, specials) must not resolve for a dead player.
+  if (state.player.hp <= 0) {
+    state.discardPile.push(entry);
+    state.phase = "lost";
+    return true;
+  }
   if (def.block) { state.player.block += def.block; state.stats.blockGained += def.block; }
   if (def.thorns) state.player.thorns += def.thorns;
   if (def.vuln) enemy.vuln += def.vuln;

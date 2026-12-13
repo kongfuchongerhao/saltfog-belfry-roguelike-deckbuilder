@@ -85,6 +85,7 @@ function battleHtml() {
     : intent.label;
   const statuses = [
     b.echoBonus ? `Echo +${b.echoBonus} Bell damage` : "",
+    b.hush ? `Hush: enemy intent damage -${b.hush}` : "",
     b.everlight ? `Everlight draw +${b.everlight}/turn` : "",
     b.player.thorns ? `Thorns ${b.player.thorns}` : "",
     b.player.counter ? `Counter ${b.player.counter}` : "",
